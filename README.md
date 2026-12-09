@@ -90,10 +90,11 @@ python tools/analise.py --db netqoe.db --saida ../relatorio/resultados
 Gera `fig_latencia_A.png`, `fig_latencia_B.png`, `fig_classes.png`, `fig_hora.png` e `resultados.tex`
 (macros como `\NQAdisp`, `\NQBrtt`), que o relatório do Overleaf usa automaticamente.
 
-### Demonstração sem dados reais
+### Dados coletados
 
-`python tools/gerar_demo.py` cria um local **"DEMO – dados sintéticos"**, marcado com aviso amarelo no
-dashboard. Serve só para testar a interface; o `analise.py` ignora esse local.
+`netqoe_final.db` contém as medições reais usadas no relatório: 205 medições na banda larga fixa
+(06 a 08/12/2026) e 6 medições no 4G roteado pelo celular (09/12/2026). Para abrir:
+`python -m netqoe servidor --db netqoe_final.db` (ou dois cliques em `abrir_dashboard.bat`).
 
 ## Arquitetura
 
