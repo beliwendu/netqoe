@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NetQoE · Dashboard</title>
+<script src="/static/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f8f9fa; --card:#fff; --txt:#344767; --sub:#8392ab; --bd:#e9ecef;
+    --grad:linear-gradient(310deg,#7928ca 0%,#ff0080 100%);
+    --dark:linear-gradient(310deg,#141727 0%,#3a416f 100%);
+    --sombra:0 20px 27px 0 rgba(0,0,0,.05);
+    --ok:#82d616; --warn:#fbcf33; --bad:#ea0606;
+    --Excelente:#17ad37; --Bom:#82d616; --Regular:#f5b400; --Ruim:#f53939; --Indisponivel:#8b0000;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Open Sans","Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+  a{color:inherit;text-decoration:none}
+  aside{position:fixed;inset:16px auto 16px 16px;width:240px;background:transparent;display:flex;flex-direction:column;gap:4px;padding:8px 6px}
+  .logo{display:flex;align-items:center;gap:10px;padding:14px 14px 22px;font-weight:700;font-size:15px;border-bottom:1px solid var(--bd);margin-bottom:14px}
+  .logo .ico{width:30px;height:30px}
+  .nav{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;color:#67748e;font-weight:600;font-size:13.5px;cursor:pointer}
+  .nav .ic{width:32px;height:32px;border-radius:8px;background:#fff;box-shadow:0 4px 6px rgba(0,0,0,.08);display:grid;place-items:center}
+  .nav .ic svg{width:15px;height:15px;fill:#3a416f}
+  .nav.on{background:#fff;box-shadow:var(--sombra);color:var(--txt)}
+  .nav.on .ic{background:var(--grad)} .nav.on .ic svg{fill:#fff}
+  .secao{font-size:11px;font-weight:700;color:var(--txt);opacity:.6;letter-spacing:.5px;padding:18px 14px 6px;text-transform:uppercase}
+  .ajuda{margin-top:auto;border-radius:16px;padding:18px;color:#fff;background:var(--dark);position:relative;overflow:hidden}
+  .ajuda b{display:block;font-size:14px;margin:10px 0 4px} .ajuda p{margin:0 0 12px;font-size:12px;opacity:.85}
+  .ajuda a{display:block;text-align:center;background:#fff;color:var(--txt);font-weight:700;font-size:11px;text-transform:uppercase;padding:9px;border-radius:8px}
+  main{margin-left:272px;padding:22px 26px 40px}
+  .topo{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:22px}
+  .topo .bc{font-size:13px;color:var(--sub)} .topo .bc b{color:var(--txt);font-weight:600}
+  .topo h1{margin:2px 0 0;font-size:16px}
+  .topo .sp{flex:1}
+  select{font:inherit;border:1px solid #d2d6da;border-radius:8px;padding:8px 12px;background:#fff;color:var(--txt);min-width:220px}
+  .pills{display:flex;background:#fff;border-radius:10px;padding:4px;box-shadow:var(--sombra)}
+  .pills button{border:0;background:transparent;font:inherit;font-weight:600;color:#67748e;padding:6px 12px;border-radius:7px;cursor:pointer}
+  .pills button.on{background:var(--grad);color:#fff}
+  .grid{display:grid;gap:22px}
+  .g4{grid-template-columns:repeat(4,1fr)} .g-75{grid-template-columns:7fr 5fr} .g-57{grid-template-columns:5fr 7fr} .g-66{grid-template-columns:1fr 1fr}
+  @media(max-width:1200px){.g4{grid-template-columns:repeat(2,1fr)} .g-75,.g-57,.g-66{grid-template-columns:1fr}}
+  @media(max-width:860px){aside{display:none} main{margin-left:0}}
+  .card{background:var(--card);border-radius:16px;box-shadow:var(--sombra);padding:18px 20px;min-width:0}
+  .card h3{margin:0 0 4px;font-size:15px} .card .sub{color:var(--sub);font-size:12.5px;margin:0 0 14px}
+  .stat{display:flex;align-items:center;justify-content:space-between;gap:10px}
+  .stat .l{font-size:12.5px;color:var(--sub);font-weight:600}
+  .stat .v{font-size:20px;font-weight:700;margin-top:2px}
+  .stat .v small{font-size:12px;font-weight:700;margin-left:6px}
+  .gico{width:48px;height:48px;border-radius:10px;background:var(--grad);display:grid;place-items:center;flex:none;box-shadow:0 4px 7px -1px rgba(0,0,0,.11)}
+  .gico svg{width:20px;height:20px;fill:#fff}
+  .verde{color:var(--ok)} .amarelo{color:#d69e00} .vermelho{color:var(--bad)}
+  .status{display:flex;gap:20px;align-items:stretch}
+  .status .txt{flex:1;display:flex;flex-direction:column}
+  .status .eyebrow{font-size:12.5px;color:var(--sub);font-weight:600}
+  .status h2{margin:4px 0 8px;font-size:22px}
+  .status p{margin:0;color:#67748e;line-height:1.55}
+  .status .link{margin-top:auto;padding-top:14px;font-weight:700;font-size:13px}
+  .classebox{width:42%;min-width:200px;border-radius:12px;background:var(--grad);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;text-align:center}
+  .classebox svg{width:64px;height:64px;fill:#fff;opacity:.95}
+  .classebox .c{font-size:26px;font-weight:800;margin-top:8px;letter-spacing:.3px}
+  .classebox .n{font-size:12px;opacity:.9}
+  .escuro{background:var(--dark);color:#fff}
+  .escuro h3{color:#fff} .escuro p{color:#fff;opacity:.85;line-height:1.55;margin:6px 0 0}
+  .escuro .big{font-size:30px;font-weight:800;margin:10px 0 2px}
+  .barras{background:var(--dark);border-radius:12px;padding:14px 10px 6px;margin-bottom:16px}
+  .mini{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  .mini .t{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--sub);font-weight:700}
+  .mini .t i{width:20px;height:20px;border-radius:6px;display:grid;place-items:center}
+  .mini .t i svg{width:11px;height:11px;fill:#fff}
+  .mini .v{font-size:17px;font-weight:700;margin:6px 0 6px}
+  .prog{height:4px;background:#e9ecef;border-radius:4px;overflow:hidden} .prog div{height:100%;border-radius:4px}
+  .app{padding:9px 0;border-bottom:1px solid var(--bd)} .app:last-child{border:0}
+  .app .lin{display:flex;justify-content:space-between;font-weight:600;font-size:13px;margin-bottom:6px}
+  table{width:100%;border-collapse:collapse}
+  th{font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--sub);text-align:left;padding:8px 6px;border-bottom:1px solid var(--bd)}
+  td{padding:10px 6px;border-bottom:1px solid var(--bd);font-size:13px}
+  .badge{display:inline-block;padding:4px 9px;border-radius:7px;font-size:10.5px;font-weight:700;color:#fff;text-transform:uppercase}
+  .tl{position:relative;padding-left:22px}
+  .tl:before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:var(--bd)}
+  .tl .it{position:relative;margin-bottom:14px}
+  .tl .it:before{content:"";position:absolute;left:-19px;top:3px;width:10px;height:10px;border-radius:50%;background:var(--grad)}
+  .tl .it.info:before{background:var(--ok)}
+  .tl .it b{display:block;font-size:13px;font-weight:600} .tl .it span{font-size:11.5px;color:var(--sub);font-weight:600}
+  .vazio{color:var(--sub);font-style:italic}
+  .demo{background:#fff3cd;color:#7a5b00;padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700}
+</style>
+</head>
+<body>
+
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="i-sinal" viewBox="0 0 24 24"><path d="M12 18.5a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM6.3 15.2a8 8 0 0 1 11.4 0l-1.8 1.8a5.5 5.5 0 0 0-7.8 0zM2.8 11.7a13 13 0 0 1 18.4 0l-1.8 1.8a10.5 10.5 0 0 0-14.8 0zM-.6 8.3a17.8 17.8 0 0 1 25.2 0l-1.8 1.8a15.3 15.3 0 0 0-21.6 0z"/></symbol>
+  <symbol id="i-relogio" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 1 0 20 10 10 0 0 1 0-20zm1 5h-2v6l5 3 1-1.7-4-2.3z"/></symbol>
+  <symbol id="i-onda" viewBox="0 0 24 24"><path d="M2 13h3l3-8 4 15 3-10 2 3h5v2h-6l-1-1.5-3 9.5-4-15-1.7 5H2z"/></symbol>
+  <symbol id="i-pacote" viewBox="0 0 24 24"><path d="M12 2l9 5v10l-9 5-9-5V7zm0 2.3L5.5 7.9 12 11.5l6.5-3.6zM5 9.6v6.2l6 3.4v-6.3zm14 0l-6 3.3v6.3l6-3.4z"/></symbol>
+  <symbol id="i-casa" viewBox="0 0 24 24"><path d="M12 3l10 9h-3v9h-5v-6h-4v6H5v-9H2z"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6zm8 1.5V8h4.5zM9 12h8v2H9zm0 4h8v2H9z"/></symbol>
+  <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M11 3h2v9l3.5-3.5 1.4 1.4L12 15.8 6.1 9.9l1.4-1.4L11 12zM4 18h16v3H4z"/></symbol>
+  <symbol id="i-pino" viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 1 7 7c0 5-7 13-7 13S5 14 5 9a7 7 0 0 1 7-7zm0 4.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></symbol>
+  <symbol id="i-raio" viewBox="0 0 24 24"><path d="M13 2L4 14h6l-1 8 9-12h-6z"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 2l11 19H1zm-1 7v6h2V9zm0 8v2h2v-2z"/></symbol>
+</svg>
+
+<aside>
+  <div class="logo"><svg class="ico" viewBox="0 0 24 24"><defs><linearGradient id="lg" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#7928ca"/><stop offset="1" stop-color="#ff0080"/></linearGradient></defs><rect width="24" height="24" rx="6" fill="url(#lg)"/><g transform="translate(4 4) scale(.67)" fill="#fff"><use href="#i-sinal"/></g></svg>NetQoE Dashboard</div>
+  <a class="nav on" href="#"><span class="ic"><svg><use href="#i-casa"/></svg></span>Dashboard</a>
+  <a class="nav" id="navRel" href="#"><span class="ic"><svg><use href="#i-doc"/></svg></span>Relatório</a>
+  <a class="nav" id="navCsv" href="#"><span class="ic"><svg><use href="#i-baixar"/></svg></span>Exportar CSV</a>
+  <div class="secao">Locais monitorados</div>
+  <div id="listaSites"></div>
+  <div class="ajuda">
+    <svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><use href="#i-alerta"/></svg>
+    <b>A Internet caiu?</b>
+    <p>Gere o relatório e anexe ao chamado do provedor.</p>
+    <a id="ajudaRel" href="#">Abrir relatório</a>
+  </div>
+</aside>
+
+<main>
+  <div class="topo">
+    <div><div class="bc">Páginas / <b>Dashboard</b></div><h1 id="titulo">Dashboard</h1></div>
+    <span id="demo"></span>
+    <span class="sp"></span>
+    <select id="site" aria-label="Local monitorado"></select>
+    <div class="pills" id="periodos" role="group" aria-label="Período">
+      <button data-h="6">6 h</button><button data-h="24" class="on">24 h</button>
+      <button data-h="168">7 dias</button><button data-h="tudo">Tudo</button>
+    </div>
+  </div>
+
+  <div class="grid g4" id="stats"></div>
+
+  <div class="grid g-75" style="margin-top:22px">
+    <section class="card status" aria-live="polite">
+      <div class="txt">
+        <div class="eyebrow">Agora</div>
+        <h2 id="fraseTit">Carregando…</h2>
+        <p id="frase"></p>
+        <a class="link" id="lnkRel" href="#">Ver relatório completo →</a>
+      </div>
+      <div class="classebox" id="classebox">
+        <svg><use href="#i-sinal"/></svg>
+        <div class="c" id="classe">—</div>
+        <div class="n" id="ultima"></div>
+      </div>
+    </section>
+    <section class="card escuro">
+      <h3>De quem é a culpa?</h3>
+      <div class="big" id="causaBig">—</div>
+      <p id="causaTxt"></p>
+    </section>
+  </div>
+
+  <div class="grid g-57" style="margin-top:22px">
+    <section class="card">
+      <div class="barras"><div style="position:relative;height:210px"><canvas id="gHora"></canvas></div></div>
+      <h3>Latência por hora do dia</h3>
+      <p class="sub">Média de cada hora no período</p>
+      <div class="mini" id="mini"></div>
+    </section>
+    <section class="card">
+      <h3>Qualidade ao longo do tempo</h3>
+      <p class="sub" id="subSerie"></p>
+      <div style="position:relative;height:255px"><canvas id="gSerie"></canvas></div>
+    </section>
+  </div>
+
+  <div class="grid g-66" style="margin-top:22px">
+    <section class="card"><h3>Perda de pacotes</h3><p class="sub">% de pacotes perdidos em cada medição</p><div style="position:relative;height:190px"><canvas id="gPerda"></canvas></div></section>
+    <section class="card"><h3>Velocidade</h3><p class="sub" id="velTxt"></p><div style="position:relative;height:190px"><canvas id="gVel"></canvas></div></section>
+  </div>
+
+  <div class="grid g-57" style="margin-top:22px">
+    <section class="card"><h3>O que foi prejudicado</h3><p class="sub">% do tempo fora do recomendado para cada uso</p><div id="apps"></div></section>
+    <section class="card"><h3>Tempo em cada nível</h3><p class="sub">Distribuição das medições</p><div id="niveis"></div></section>
+  </div>
+
+  <div class="grid g-75" style="margin-top:22px">
+    <section class="card"><h3>Eventos de degradação</h3><p class="sub" id="evSub"></p><div id="eventos"></div></section>
+    <section class="card"><h3>Alertas</h3><p class="sub">Mais recentes primeiro</p><div id="alertas"></div></section>
+  </div>
+</main>
+
+<script>
+const COR={"Excelente":"#17ad37","Bom":"#82d616","Regular":"#f5b400","Ruim":"#f53939","Indisponível":"#8b0000"};
+const FRASE={
+  "Excelente":["Conexão ótima","Dá para fazer videochamada, usar sistemas e maquininha sem problema."],
+  "Bom":["Conexão boa","Funciona bem para o dia a dia."],
+  "Regular":["Conexão instável","Videochamadas e ligações pela Internet podem falhar."],
+  "Ruim":["Conexão ruim","Travamentos e lentidão perceptíveis."],
+  "Indisponível":["Sem Internet","Nenhum destino na Internet respondeu na última medição."]};
+let horas="24", graficos={}, sites=[];
+const $=id=>document.getElementById(id);
+const fmt=(v,u="",d=1)=>v==null?"—":(+v).toFixed(d).replace(".",",")+u;
+const hora=s=>s?s.replace("T"," ").slice(0,16):"";
+const j=u=>fetch(u).then(r=>r.json());
+Chart.defaults.font.family='"Open Sans","Segoe UI",system-ui,sans-serif';
+Chart.defaults.color="#8392ab";
+Chart.defaults.maintainAspectRatio=false;
+
+function stat(l,v,delta,cls,ico){
+  return `<div class="card stat"><div><div class="l">${l}</div><div class="v">${v}<small class="${cls}">${delta}</small></div></div>
+  <div class="gico"><svg><use href="#${ico}"/></svg></div></div>`;
+}
+function grafico(id,cfg){if(graficos[id])graficos[id].destroy();graficos[id]=new Chart($(id),cfg)}
+function gradiente(ctx,c1,c2){const g=ctx.createLinearGradient(0,230,0,0);g.addColorStop(1,c1);g.addColorStop(0,c2);return g}
+
+async function carregarSites(){
+  sites=await j("/api/sites");
+  $("site").innerHTML=sites.map(x=>`<option value="${x.id}">${x.nome}</option>`).join("");
+  $("listaSites").innerHTML=sites.map(x=>`<a class="nav" href="#" data-id="${x.id}"><span class="ic"><svg><use href="#i-pino"/></svg></span>${x.nome}</a>`).join("");
+  document.querySelectorAll("#listaSites .nav").forEach(a=>a.onclick=e=>{e.preventDefault();$("site").value=a.dataset.id;atualizar()});
+  if(!sites.length){$("fraseTit").textContent="Nenhum local ainda";$("frase").textContent='Rode o agente: python -m netqoe agente --site "Meu local"';return}
+  atualizar();
+}
+
+async function atualizar(){
+  const id=$("site").value; if(!id)return;
+  const site=sites.find(s=>s.id===id);
+  document.querySelectorAll("#listaSites .nav").forEach(a=>a.classList.toggle("on",a.dataset.id===id));
+  $("titulo").textContent=site.nome;
+  $("demo").innerHTML=site.demo?'<span class="demo">DADOS SIMULADOS</span>':"";
+  const rel=`/relatorio/${id}?horas=${horas}`, csv=`/export/${id}.csv?horas=${horas}`;
+  ["lnkRel","navRel","ajudaRel"].forEach(k=>$(k).href=rel); $("navCsv").href=csv;
+  const [r,s,al]=await Promise.all([j(`/api/resumo/${id}?horas=${horas}`),j(`/api/serie/${id}?horas=${horas}`),j(`/api/alertas/${id}`)]);
+  if(!r.n){$("fraseTit").textContent="Sem medições neste período";$("frase").textContent="Escolha um período maior.";$("stats").innerHTML="";return}
+  const c=r.classe_atual,u=r.ultima,v=r.velocidade||{};
+
+  // cards de número
+  const dispCls=r.disponibilidade>=99.5?"verde":r.disponibilidade>=98?"amarelo":"vermelho";
+  const rttCls=r.rtt_medio<=50?"verde":r.rtt_medio<=100?"amarelo":"vermelho";
+  const jitCls=r.jitter_medio<=10?"verde":r.jitter_medio<=30?"amarelo":"vermelho";
+  const perCls=r.perda_media<=0.5?"verde":r.perda_media<=2.5?"amarelo":"vermelho";
+  $("stats").innerHTML=
+    stat("Disponibilidade",fmt(r.disponibilidade,"%",2),r.disponibilidade>=99.5?"estável":"atenção",dispCls,"i-sinal")+
+    stat("Latência média",fmt(r.rtt_medio," ms"),"p95 "+fmt(r.rtt_p95,"",0),rttCls,"i-relogio")+
+    stat("Jitter médio",fmt(r.jitter_medio," ms"),r.jitter_medio<=10?"baixo":"alto",jitCls,"i-onda")+
+    stat("Perda de pacotes",fmt(r.perda_media,"%",2),`${fmt(r.perc_amostras_com_perda,"%",0)} c/ perda`,perCls,"i-pacote");
+
+  // status agora
+  $("fraseTit").textContent=FRASE[c][0];
+  let extra="";
+  if(c==="Ruim"||c==="Indisponível") extra=(u.gw_loss!=null&&(u.gw_loss>=50||u.gw_rtt>50))?" O roteador também está falhando: o problema parece estar na rede interna (Wi-Fi/roteador).":" O roteador responde bem: o problema parece estar no provedor.";
+  $("frase").textContent=FRASE[c][1]+extra+` Nota do período: ${fmt(r.nota,"",0)}/100.`;
+  $("classe").textContent=c; $("ultima").textContent="Última medição: "+hora(u.ts_local);
+  $("classebox").style.background=(c==="Excelente"||c==="Bom")?"var(--grad)":`linear-gradient(310deg,${COR[c]},#ff0080)`;
+
+  // causa
+  if(r.n_eventos===0){$("causaBig").textContent="Sem quedas";$("causaTxt").textContent="Nenhum evento de degradação no período. Medições isoladas ruins não contam como evento.";}
+  else{
+    const loc=r.eventos_rede_local, ext=r.eventos_externos;
+    $("causaBig").textContent=ext>=loc?"Provedor":"Rede interna";
+    $("causaTxt").textContent=`${r.n_eventos} evento(s), ${fmt(r.min_degradado," min",0)} no total: ${ext} na conexão externa e ${loc} na rede local. `+(ext>=loc?"Vale abrir chamado anexando o relatório.":"Verifique o Wi-Fi ou o roteador antes de ligar para o provedor.");
+  }
+
+  // barras por hora (card escuro)
+  grafico("gHora",{type:"bar",data:{labels:r.por_hora.map(h=>h.hora+"h"),datasets:[{data:r.por_hora.map(h=>h.rtt_medio),backgroundColor:"#fff",borderRadius:4,barThickness:6}]},
+    options:{animation:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:"#fff",font:{size:10}}},y:{grid:{color:"rgba(255,255,255,.15)",drawBorder:false},ticks:{color:"#fff",font:{size:10}},beginAtZero:true}}}});
+  const mini=[
+    ["Nota",fmt(r.nota,"",0)+"/100",r.nota,"#7928ca","i-sinal"],
+    ["Degradado",fmt(r.min_degradado," min",0),Math.min(100,r.min_degradado),"#17c1e8","i-relogio"],
+    ["Eventos",r.n_eventos,Math.min(100,r.n_eventos*10),"#f53939","i-alerta"],
+    ["Download",v.down_medio!=null?fmt(v.down_medio,"",0)+" Mb":"—",v.perc_do_plano||0,"#f5b400","i-raio"]];
+  $("mini").innerHTML=mini.map(m=>`<div><div class="t"><i style="background:${m[3]}"><svg><use href="#${m[4]}"/></svg></i>${m[0]}</div><div class="v">${m[1]}</div><div class="prog"><div style="width:${m[2]}%;background:${m[3]}"></div></div></div>`).join("");
+
+  // série com área em gradiente
+  const L=s.amostras.map(a=>hora(a.ts_local).slice(5));
+  const ctx=$("gSerie").getContext("2d");
+  $("subSerie").innerHTML=`<b class="${rttCls}">● </b>${r.n} medições · ${fmt(r.classes["Excelente"]+r.classes["Bom"],"%")} do tempo Excelente ou Bom`;
+  grafico("gSerie",{type:"line",data:{labels:L,datasets:[
+      {label:"Latência (ms)",data:s.amostras.map(a=>a.rtt_avg),borderColor:"#cb0c9f",backgroundColor:gradiente(ctx,"rgba(203,12,159,.25)","rgba(203,12,159,0)"),fill:true,tension:.4,pointRadius:0,borderWidth:2.5},
+      {label:"Jitter (ms)",data:s.amostras.map(a=>a.jitter),borderColor:"#3a416f",backgroundColor:gradiente(ctx,"rgba(58,65,111,.15)","rgba(58,65,111,0)"),fill:true,tension:.4,pointRadius:0,borderWidth:2},
+      {label:"Roteador (ms)",data:s.amostras.map(a=>a.gw_rtt),borderColor:"#a8b8d8",borderDash:[4,4],tension:.4,pointRadius:0,borderWidth:1.2}]},
+    options:{animation:false,interaction:{mode:"index",intersect:false},plugins:{legend:{labels:{boxWidth:10,usePointStyle:true}}},
+      scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true,grid:{color:"#f0f2f5",drawBorder:false},border:{dash:[5,5]}}}}});
+
+  grafico("gPerda",{type:"bar",data:{labels:L,datasets:[{label:"Perda (%)",data:s.amostras.map(a=>a.loss),backgroundColor:s.amostras.map(a=>COR[a.classe]),borderRadius:3}]},
+    options:{animation:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{maxTicksLimit:8}},y:{beginAtZero:true,max:100,grid:{color:"#f0f2f5"}}}}});
+
+  const VL=s.velocidades.map(x=>hora(x.ts_local).slice(5));
+  const ds=[{label:"Download",data:s.velocidades.map(x=>x.down_mbps),borderColor:"#7928ca",backgroundColor:"#7928ca",tension:.4,pointRadius:3},
+            {label:"Upload",data:s.velocidades.map(x=>x.up_mbps),borderColor:"#17c1e8",backgroundColor:"#17c1e8",tension:.4,pointRadius:3}];
+  if(v.plano_down)ds.push({label:"80% do contratado",data:VL.map(()=>0.8*v.plano_down),borderColor:"#f53939",borderDash:[6,4],pointRadius:0});
+  grafico("gVel",{type:"line",data:{labels:VL,datasets:ds},options:{animation:false,plugins:{legend:{labels:{boxWidth:10,usePointStyle:true}}},scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:"#f0f2f5"}}}}});
+  $("velTxt").textContent=s.velocidades.length?`${v.n} testes · média ${fmt(v.down_medio," Mbps")}`+(v.plano_down?` (${fmt(v.perc_do_plano,"%",0)} do plano) · ${v.meta_media_ok?"dentro":"fora"} da meta Anatel de 80%`:""):"Nenhum teste de velocidade no período.";
+
+  $("apps").innerHTML=Object.entries(r.apps).map(([a,p])=>{const cor=p>5?COR.Ruim:p>0?COR.Regular:COR.Excelente;
+    return `<div class="app"><div class="lin"><span>${a}</span><span style="color:${cor}">${p>0?fmt(p,"%"):"ok"}</span></div><div class="prog"><div style="width:${Math.max(p,1)}%;background:${cor}"></div></div></div>`}).join("");
+  $("niveis").innerHTML=["Excelente","Bom","Regular","Ruim","Indisponível"].map(k=>[k,r.classes[k]]).map(([k,p])=>`<div class="app"><div class="lin"><span>${k}</span><span>${fmt(p,"%")}</span></div><div class="prog"><div style="width:${p}%;background:${COR[k]}"></div></div></div>`).join("");
+
+  $("evSub").textContent=r.n_eventos?`${r.n_eventos} evento(s) · ${fmt(r.min_degradado," min",0)} degradados`:"2 ou mais medições seguidas ruins";
+  $("eventos").innerHTML=r.eventos.length?`<table><tr><th>Início</th><th>Duração</th><th>Nível</th><th>Causa provável</th><th>Latência / perda</th></tr>`+
+    r.eventos.slice().reverse().map(e=>`<tr><td>${hora(e.inicio_local)}</td><td>${fmt(e.duracao_min," min",0)}</td><td><span class="badge" style="background:${COR[e.pior_classe]}">${e.pior_classe}</span></td><td>${e.causa}</td><td>${fmt(e.rtt_medio," ms")} / ${fmt(e.perda_media,"%")}</td></tr>`).join("")+"</table>"
+    :'<div class="vazio">Nenhum evento de degradação no período.</div>';
+  $("alertas").innerHTML=al.length?'<div class="tl">'+al.slice(0,6).map(a=>`<div class="it ${a.severidade==="info"?"info":""}"><b>${a.mensagem}</b><span>${hora(a.ts_local)} · ${a.severidade}</span></div>`).join("")+"</div>":'<div class="vazio">Sem alertas.</div>';
+}
+
+$("site").onchange=atualizar;
+document.querySelectorAll("#periodos button").forEach(b=>b.onclick=()=>{document.querySelectorAll("#periodos button").forEach(x=>x.classList.remove("on"));b.classList.add("on");horas=b.dataset.h;atualizar()});
+carregarSites(); setInterval(atualizar,60000);
+</script>
+</body>
+</html>
